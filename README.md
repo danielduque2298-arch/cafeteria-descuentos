@@ -1,4 +1,4 @@
-# Cafetería – Gestión de descuentos (AA4 Proyecto integrador)
+﻿# Cafetería – Gestión de descuentos (AA4 Proyecto integrador)
 
 Aplicación de escritorio en **Java puro (sin frameworks)** que calcula y registra los descuentos de los pedidos de la cafetería.
 
@@ -46,6 +46,6 @@ git commit -m "Interfaz grafica Swing con ActionListener"
 git add docs evidencias pedidos.csv
 git commit -m "Diagrama UML, evidencias y datos CSV"
 git branch -M main
-git remote add origin https://github.com/USUARIO/cafeteria-descuentos.git
+git remote add origin https://github.com/danielduque2298-arch/cafeteria-descuentos.git
 git push -u origin main
 ```

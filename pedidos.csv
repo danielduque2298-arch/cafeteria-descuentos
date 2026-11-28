@@ -1,0 +1,5 @@
+fecha;cliente;tipo_cliente;subtotal;descuento;total
+2026-11-28 13:01:11;Ana Torres;Estudiante;25.00;5.00;20.00
+2026-11-28 13:01:11;Carlos Ruiz;Docente;12.50;1.25;11.25
+2026-11-28 13:01:12;Luis Mora;Regular;30.00;1.50;28.50
+2026-11-28 13:01:12;Maria Vega;Estudiante;8.75;1.31;7.44

@@ -1,0 +1,1039 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>AA4 Proyecto integrador</title>
+<style>
+@page { size: Letter; margin: 2.54cm;
+  @top-right { content: counter(page); font-family: "Times New Roman", serif; font-size: 12pt; } }
+body { font-family: "Times New Roman", Times, serif; font-size: 12pt; line-height: 2; color: #000; }
+p { margin: 0; text-indent: 1.27cm; }
+p.noind { text-indent: 0; }
+h1 { font-size: 12pt; font-weight: bold; text-align: center; margin: 0; }
+h2 { font-size: 12pt; font-weight: bold; text-align: left; margin: 0; }
+h3 { font-size: 12pt; font-weight: bold; font-style: italic; margin: 0; }
+.portada { text-align: center; page-break-after: always; padding-top: 3.5cm; }
+.portada p { text-indent: 0; }
+.salto { page-break-before: always; }
+ul, ol { margin: 0; }
+table { border-collapse: collapse; width: 100%; line-height: 1.3; font-size: 11pt; margin: 6pt 0 12pt; }
+th { border-top: 1px solid #000; border-bottom: 1px solid #000; text-align: left; padding: 4pt; }
+td { padding: 4pt; vertical-align: top; }
+tr:last-child td { border-bottom: 1px solid #000; }
+.fig { page-break-inside: avoid; margin: 6pt 0 12pt; }
+.fig .num { font-weight: bold; }
+.fig .tit { font-style: italic; }
+.fig img { width: 100%; border: 1px solid #999; margin-top: 4pt; }
+.fig img.peq { width: 70%; }
+.nota { font-size: 10.5pt; line-height: 1.4; }
+pre { font-family: Consolas, "Courier New", monospace; font-size: 8.3pt; line-height: 1.25; background: #f6f6f6;
+  border: 1px solid #ccc; padding: 6pt; white-space: pre-wrap; word-break: break-word; margin: 2pt 0 10pt; }
+.archivo { font-family: Consolas, monospace; font-size: 10pt; font-weight: bold; line-height: 1.4; margin-top: 8pt; }
+.refs p { padding-left: 1.27cm; text-indent: -1.27cm; }
+code { font-family: Consolas, monospace; font-size: 10.5pt; }
+</style>
+</head>
+<body>
+
+<div class="portada">
+  <p><b>Aplicación en Java para la gestión de descuentos en los pedidos de la cafetería</b></p>
+  <p>&nbsp;</p>
+  <p>AA4. Proyecto integrador</p>
+  <p>&nbsp;</p>
+  <p>Jorge Daniel Londoño Duque</p>
+  <p>&nbsp;</p>
+  <p>Universidad Digital de Antioquia</p>
+  <p>Programación Orientada a Objetos II (PREICA2602B020047)</p>
+  <p>Docente: Leonardo Montes</p>
+  <p>28 de noviembre de 2026</p>
+</div>
+
+<h1>Introducción</h1>
+<p>Las cafeterías universitarias atienden a públicos distintos —estudiantes, docentes y visitantes— que suelen recibir beneficios diferentes en el precio final de sus pedidos. Calcular esos descuentos a mano es lento y propenso a errores, y sin un registro de los pedidos no es posible conocer cuánto se vendió ni cuánto se dejó de cobrar por concepto de descuentos.</p>
+<p>Este informe presenta el desarrollo de una aplicación de escritorio en Java, sin frameworks externos, que resuelve ese problema. La solución integra los contenidos de la asignatura: programación orientada a objetos (herencia, polimorfismo y principios SOLID), programación funcional mediante una interfaz funcional y expresiones lambda, control de versiones con Git, persistencia de datos con JDBC y archivos CSV, manejo específico de excepciones y una interfaz gráfica construida con Swing. Se describen el diseño (diagrama de clases UML), la implementación de cada capa, la evidencia de ejecución y las conclusiones del trabajo.</p>
+
+<h1 class="salto">Objetivos</h1>
+<h2>Objetivo general</h2>
+<p>Desarrollar una aplicación en Java que gestione los descuentos aplicables a los pedidos de la cafetería, aplicando los principios de POO, programación funcional, manejo de repositorio, persistencia de datos y una interfaz gráfica amigable.</p>
+<h2>Objetivos específicos</h2>
+<ol>
+  <li>Diseñar un modelo de clases con herencia y polimorfismo que respete los principios SOLID y se documente en un diagrama UML.</li>
+  <li>Implementar el cálculo del descuento mediante una interfaz funcional propia y expresiones lambda componibles.</li>
+  <li>Persistir los pedidos mediante JDBC con <i>try-with-resources</i>, manejando de forma específica <code>SQLException</code> y <code>ClassNotFoundException</code>, con un respaldo en archivo CSV.</li>
+  <li>Construir una interfaz gráfica en Swing con <code>JTextField</code>, <code>JButton</code> y <code>JTextArea</code>, cuyos eventos <code>ActionListener</code> integren la lógica lambda con el monto ingresado.</li>
+  <li>Gestionar el código fuente en un repositorio Git en la nube con commits significativos.</li>
+</ol>
+
+<h1 class="salto">Desarrollo</h1>
+<h2>Análisis del problema y reglas de negocio</h2>
+<p>La aplicación recibe el nombre del cliente, su tipo y el monto del pedido. Con base en ello calcula el descuento y el total a pagar, y registra el pedido. Las reglas definidas se resumen en la Tabla 1.</p>
+
+<div class="fig">
+<p class="noind"><span class="num">Tabla 1</span></p>
+<p class="noind tit">Reglas de descuento implementadas</p>
+<table>
+<tr><th>Regla</th><th>Condición</th><th>Descuento</th><th>Implementación</th></tr>
+<tr><td>Cliente estudiante</td><td>Tipo = Estudiante</td><td>15 % del subtotal</td><td><code>ClienteEstudiante</code></td></tr>
+<tr><td>Cliente docente</td><td>Tipo = Docente</td><td>10 % del subtotal</td><td><code>ClienteDocente</code></td></tr>
+<tr><td>Cliente regular</td><td>Tipo = Regular</td><td>0 %</td><td><code>ClienteRegular</code></td></tr>
+<tr><td>Promoción por volumen</td><td>Subtotal ≥ $20,00</td><td>+5 % adicional</td><td><code>PoliticasDescuento</code></td></tr>
+<tr><td>Tope</td><td>Siempre</td><td>Máximo 30 % del subtotal</td><td><code>PedidoService</code></td></tr>
+</table>
+</div>
+
+<h2>Diseño orientado a objetos y arquitectura</h2>
+<p>El proyecto se organizó en paquetes por responsabilidad: <code>modelo</code> (entidades), <code>descuento</code> (reglas funcionales), <code>repositorio</code> (persistencia), <code>servicio</code> (lógica de negocio) y <code>ui</code> (interfaz gráfica). La Figura 1 muestra el diagrama de clases UML.</p>
+
+<div class="fig">
+<p class="noind"><span class="num">Figura 1</span></p>
+<p class="noind tit">Diagrama de clases UML de la aplicación</p>
+<img src="diagrama_uml.png" alt="Diagrama UML">
+<p class="noind nota"><i>Nota.</i> Las flechas con triángulo hueco indican herencia (línea continua) o implementación de interfaz (línea discontinua); las flechas discontinuas abiertas indican dependencias. Elaboración propia.</p>
+</div>
+
+<p><b>Herencia y polimorfismo.</b> <code>Cliente</code> es una clase abstracta con los métodos abstractos <code>getTipo()</code> y <code>getReglaDescuento()</code>. Cada subclase devuelve su propia regla, de modo que el servicio trata a todos los clientes por igual (<code>cliente.getReglaDescuento()</code>) y en tiempo de ejecución se invoca la versión correcta.</p>
+<p><b>Principios SOLID.</b> Se aplicó el principio de responsabilidad única: la GUI solo captura y muestra datos, <code>PedidoService</code> concentra la lógica de negocio y los repositorios solo guardan y leen. El principio abierto/cerrado se cumple porque agregar un nuevo tipo de cliente (por ejemplo, «Administrativo») solo requiere una nueva subclase. Por sustitución de Liskov, cualquier subclase de <code>Cliente</code> y cualquier implementación de <code>PedidoRepository</code> pueden reemplazarse sin alterar el comportamiento esperado. Las interfaces son pequeñas y específicas (segregación de interfaces), y <code>PedidoService</code> depende de la abstracción <code>PedidoRepository</code> y no de una clase concreta (inversión de dependencias), lo que permite cambiar entre MySQL y CSV desde <code>App</code> sin modificar el servicio. El resultado es un diseño con alta cohesión y bajo acoplamiento.</p>
+
+<h2>Programación funcional: interfaz funcional y expresiones lambda</h2>
+<p>Se definió la interfaz <code>CalculadoraDescuento</code>, anotada con <code>@FunctionalInterface</code>, con un único método abstracto <code>double calcular(double monto)</code>. Además incluye el método <code>default combinarCon(...)</code>, que compone dos reglas en una nueva lambda, y el método estático <code>sinDescuento()</code>. Las reglas concretas se crean con lambdas, por ejemplo <code>monto -&gt; monto * tasa</code> y <code>monto -&gt; monto &gt;= 20 ? monto * 0.05 : 0.0</code>. En <code>PedidoService.reglaPara()</code> la regla del cliente se combina con la promoción y se envuelve en otra lambda que aplica el tope del 30 %. También se usan <i>streams</i> y referencias a métodos (<code>mapToDouble(Pedido::getTotal).sum()</code>) para calcular el total vendido y el total descontado del historial.</p>
+
+<h2>Persistencia y manejo de excepciones</h2>
+<p>Al iniciar, <code>App.main</code> invoca <code>ConexionBD.probarConexion()</code>, que intenta cargar el controlador con <code>Class.forName</code> y abrir la conexión. La conexión y el <code>Statement</code> se declaran dentro de un bloque <i>try-with-resources</i>, por lo que se cierran automáticamente sin necesidad de <code>finally</code>. Se capturan de forma separada <code>ClassNotFoundException</code> (falta el driver en el classpath) y <code>SQLException</code> (servidor apagado, credenciales o base de datos inexistente), y en ambos casos se muestra un mensaje informativo que incluye el SQLState y el código de error cuando corresponde. Si la conexión falla, la aplicación no colapsa: utiliza <code>CsvPedidoRepository</code>, que guarda cada pedido en <code>pedidos.csv</code>. Las operaciones de lectura y escritura también usan <i>try-with-resources</i> y las fallas se encapsulan en la excepción propia <code>PersistenciaException</code>, que la GUI muestra en un cuadro de diálogo. El script <code>sql/cafeteria.sql</code> crea la base de datos para MySQL.</p>
+
+<h2>Interfaz gráfica y eventos</h2>
+<p><code>VentanaCafeteria</code> extiende <code>JFrame</code> y organiza sus componentes con <code>BorderLayout</code> y <code>GridBagLayout</code>. Utiliza <code>JTextField</code> para el nombre y el monto, un <code>JComboBox</code> para el tipo de cliente, tres <code>JButton</code> (Calcular descuento, Ver historial y Limpiar) y un <code>JTextArea</code> para la salida. El botón principal registra la clase interna <code>CalcularListener</code>, que implementa <code>ActionListener</code>; los demás botones usan lambdas como <i>listeners</i>. Al pulsar «Calcular descuento» se validan los datos (campos vacíos, monto no numérico o no positivo), se crea el cliente con <code>ClienteFactory</code>, se ejecuta la regla lambda sobre el monto ingresado y se muestra el resultado detallado.</p>
+
+<h2>Control de versiones con Git</h2>
+<p>El código se gestionó en un repositorio Git publicado en GitHub. La Tabla 2 resume los commits del proyecto, cada uno correspondiente a una etapa funcional.</p>
+<div class="fig">
+<p class="noind"><span class="num">Tabla 2</span></p>
+<p class="noind tit">Historial de commits del repositorio</p>
+<table>
+<tr><th>N.º</th><th>Mensaje del commit</th><th>Contenido</th></tr>
+<tr><td>1</td><td>Modelo: jerarquia de clientes y entidad Pedido</td><td>Paquete <code>modelo</code></td></tr>
+<tr><td>2</td><td>Descuentos con interfaz funcional y lambdas</td><td>Paquetes <code>descuento</code> y <code>servicio</code></td></tr>
+<tr><td>3</td><td>Persistencia JDBC con try-with-resources y respaldo CSV</td><td>Paquete <code>repositorio</code> y script SQL</td></tr>
+<tr><td>4</td><td>Interfaz grafica Swing con ActionListener</td><td>Paquete <code>ui</code> y clase <code>App</code></td></tr>
+<tr><td>5</td><td>Diagrama UML, evidencias y datos CSV</td><td>Carpetas <code>docs</code>, <code>evidencias</code> y <code>pedidos.csv</code></td></tr>
+</table>
+</div>
+
+<h2 class="salto">Evidencia de ejecución</h2>
+<p>Las Figuras 2 a 6 muestran la aplicación en funcionamiento. En esta ejecución no se agregó el driver de MySQL al classpath, por lo que se observa el manejo de <code>ClassNotFoundException</code> y el uso del archivo CSV como respaldo.</p>
+
+<div class="fig"><p class="noind"><span class="num">Figura 2</span></p><p class="noind tit">Inicio de la aplicación e intento de conexión JDBC</p>
+<img class="peq" src="../evidencias/01_inicio_jdbc.png" alt="Inicio">
+<p class="noind nota"><i>Nota.</i> El mensaje informativo indica que falta el driver y que se usará el archivo CSV. Elaboración propia.</p></div>
+
+<div class="fig"><p class="noind"><span class="num">Figura 3</span></p><p class="noind tit">Pedido de un estudiante por $25,00 (15 % + 5 % de promoción)</p>
+<img class="peq" src="../evidencias/02_estudiante.png" alt="Estudiante"></div>
+
+<div class="fig"><p class="noind"><span class="num">Figura 4</span></p><p class="noind tit">Pedido de un docente por $12,50 (10 %, sin promoción)</p>
+<img class="peq" src="../evidencias/03_docente.png" alt="Docente"></div>
+
+<div class="fig"><p class="noind"><span class="num">Figura 5</span></p><p class="noind tit">Pedido de un cliente regular por $30,00 (solo promoción del 5 %)</p>
+<img class="peq" src="../evidencias/04_regular_promocion.png" alt="Regular"></div>
+
+<div class="fig"><p class="noind"><span class="num">Figura 6</span></p><p class="noind tit">Historial de pedidos leído desde el archivo CSV con totales calculados con streams</p>
+<img class="peq" src="../evidencias/05_historial.png" alt="Historial"></div>
+
+<div class="fig"><p class="noind"><span class="num">Tabla 3</span></p><p class="noind tit">Contenido del archivo pedidos.csv generado por la aplicación</p>
+<pre>fecha;cliente;tipo_cliente;subtotal;descuento;total
+2026-11-28 13:01:11;Ana Torres;Estudiante;25.00;5.00;20.00
+2026-11-28 13:01:11;Carlos Ruiz;Docente;12.50;1.25;11.25
+2026-11-28 13:01:12;Luis Mora;Regular;30.00;1.50;28.50
+2026-11-28 13:01:12;Maria Vega;Estudiante;8.75;1.31;7.44
+</pre></div>
+
+<h1 class="salto">Conclusiones</h1>
+<p>Se cumplió el objetivo general: la aplicación calcula, muestra y registra los descuentos de los pedidos de la cafetería integrando POO, programación funcional, persistencia, control de versiones e interfaz gráfica.</p>
+<p>El uso de una clase abstracta con subclases por tipo de cliente demostró que el polimorfismo elimina las estructuras condicionales extensas y que, junto con los principios SOLID, permite extender el sistema sin modificar el código existente.</p>
+<p>La interfaz funcional <code>CalculadoraDescuento</code> y las expresiones lambda permitieron expresar cada regla de descuento en una sola línea y combinarlas de manera declarativa, lo que hace que el cálculo sea más legible y fácil de probar.</p>
+<p>El uso de <i>try-with-resources</i> y la captura específica de <code>ClassNotFoundException</code> y <code>SQLException</code> garantizan el cierre seguro de los recursos y una aplicación robusta que informa la causa del error y continúa funcionando con el respaldo en CSV.</p>
+<p>La interfaz Swing, organizada con administradores de diseño y eventos <code>ActionListener</code>, ofrece una experiencia clara al usuario, y el repositorio Git con commits por etapa permitió organizar el desarrollo de forma incremental y mantener la trazabilidad del proyecto.</p>
+
+<h1 class="salto">Enlace del repositorio</h1>
+<table>
+<tr><th>Integrante</th><th>Enlace del repositorio</th></tr>
+<tr><td>Jorge Daniel Londoño Duque</td><td>https://github.com/danielduque2298-arch/cafeteria-descuentos</td></tr>
+</table>
+
+<h1>Referencias</h1>
+<div class="refs">
+<p>Bloch, J. (2018). <i>Effective Java</i> (3.ª ed.). Addison-Wesley.</p>
+<p>Chacon, S., &amp; Straub, B. (2014). <i>Pro Git</i> (2.ª ed.). Apress. https://git-scm.com/book/es/v2</p>
+<p>Deitel, P., &amp; Deitel, H. (2017). <i>Java how to program, early objects</i> (11.ª ed.). Pearson.</p>
+<p>Martin, R. C. (2017). <i>Clean architecture: A craftsman's guide to software structure and design</i>. Prentice Hall.</p>
+<p>Oracle. (s. f.-a). <i>Creating a GUI with Swing</i>. The Java Tutorials. https://docs.oracle.com/javase/tutorial/uiswing/</p>
+<p>Oracle. (s. f.-b). <i>JDBC basics</i>. The Java Tutorials. https://docs.oracle.com/javase/tutorial/jdbc/basics/index.html</p>
+<p>Oracle. (s. f.-c). <i>Lambda expressions</i>. The Java Tutorials. https://docs.oracle.com/javase/tutorial/java/javaOO/lambdaexpressions.html</p>
+</div>
+
+<h1 class="salto">Apéndice: Código fuente en Java</h1>
+<p class="noind">Estructura del proyecto: <code>src/cafeteria/</code> con los paquetes <code>modelo</code>, <code>descuento</code>, <code>repositorio</code>, <code>servicio</code> y <code>ui</code>, más la clase principal <code>App</code>.</p>
+<p class="noind archivo">src/cafeteria/App.java</p>
+<pre>package cafeteria;
+
+import cafeteria.repositorio.ConexionBD;
+import cafeteria.repositorio.CsvPedidoRepository;
+import cafeteria.repositorio.JdbcPedidoRepository;
+import cafeteria.repositorio.PedidoRepository;
+import cafeteria.servicio.PedidoService;
+import cafeteria.ui.VentanaCafeteria;
+
+import javax.swing.SwingUtilities;
+import javax.swing.UIManager;
+
+/**
+ * Punto de entrada. Intenta la conexion JDBC al inicio; si falla,
+ * usa el repositorio CSV. Luego arma las dependencias y abre la GUI.
+ */
+public class App {
+
+    public static final String ARCHIVO_CSV = &quot;pedidos.csv&quot;;
+
+    public static void main(String[] args) {
+        ConexionBD conexion = new ConexionBD();
+        boolean hayBD = conexion.probarConexion();
+
+        PedidoRepository repositorio = hayBD
+                ? new JdbcPedidoRepository(conexion)
+                : new CsvPedidoRepository(ARCHIVO_CSV);
+        PedidoService servicio = new PedidoService(repositorio);
+
+        SwingUtilities.invokeLater(() -&gt; {
+            try {
+                UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
+            } catch (Exception e) {
+                System.err.println(&quot;No se pudo aplicar el look and feel del sistema: &quot; + e.getMessage());
+            }
+            new VentanaCafeteria(servicio, conexion.getUltimoMensaje()).setVisible(true);
+        });
+    }
+}
+</pre>
+<p class="noind archivo">src/cafeteria/modelo/Cliente.java</p>
+<pre>package cafeteria.modelo;
+
+import cafeteria.descuento.CalculadoraDescuento;
+
+/**
+ * Clase abstracta base de la jerarquia de clientes (herencia).
+ * Cada subclase define su propia regla de descuento (polimorfismo),
+ * por lo que agregar un nuevo tipo de cliente no obliga a modificar
+ * el codigo existente (principio Abierto/Cerrado - SOLID).
+ */
+public abstract class Cliente {
+
+    private final String nombre;
+
+    protected Cliente(String nombre) {
+        if (nombre == null || nombre.trim().isEmpty()) {
+            throw new IllegalArgumentException(&quot;El nombre del cliente es obligatorio.&quot;);
+        }
+        this.nombre = nombre.trim();
+    }
+
+    public String getNombre() {
+        return nombre;
+    }
+
+    /** Nombre legible del tipo de cliente. */
+    public abstract String getTipo();
+
+    /** Regla de descuento propia del tipo de cliente (implementada con lambda). */
+    public abstract CalculadoraDescuento getReglaDescuento();
+
+    @Override
+    public String toString() {
+        return nombre + &quot; (&quot; + getTipo() + &quot;)&quot;;
+    }
+}
+</pre>
+<p class="noind archivo">src/cafeteria/modelo/ClienteRegular.java</p>
+<pre>package cafeteria.modelo;
+
+import cafeteria.descuento.CalculadoraDescuento;
+
+/** Cliente sin beneficio por tipo: 0 % de descuento base. */
+public class ClienteRegular extends Cliente {
+
+    public ClienteRegular(String nombre) {
+        super(nombre);
+    }
+
+    @Override
+    public String getTipo() {
+        return &quot;Regular&quot;;
+    }
+
+    @Override
+    public CalculadoraDescuento getReglaDescuento() {
+        return CalculadoraDescuento.sinDescuento();
+    }
+}
+</pre>
+<p class="noind archivo">src/cafeteria/modelo/ClienteEstudiante.java</p>
+<pre>package cafeteria.modelo;
+
+import cafeteria.descuento.CalculadoraDescuento;
+import cafeteria.descuento.PoliticasDescuento;
+
+/** Estudiante: 15 % de descuento sobre el subtotal. */
+public class ClienteEstudiante extends Cliente {
+
+    public static final double TASA = 0.15;
+
+    public ClienteEstudiante(String nombre) {
+        super(nombre);
+    }
+
+    @Override
+    public String getTipo() {
+        return &quot;Estudiante&quot;;
+    }
+
+    @Override
+    public CalculadoraDescuento getReglaDescuento() {
+        return PoliticasDescuento.porcentaje(TASA);
+    }
+}
+</pre>
+<p class="noind archivo">src/cafeteria/modelo/ClienteDocente.java</p>
+<pre>package cafeteria.modelo;
+
+import cafeteria.descuento.CalculadoraDescuento;
+import cafeteria.descuento.PoliticasDescuento;
+
+/** Docente o personal administrativo: 10 % de descuento sobre el subtotal. */
+public class ClienteDocente extends Cliente {
+
+    public static final double TASA = 0.10;
+
+    public ClienteDocente(String nombre) {
+        super(nombre);
+    }
+
+    @Override
+    public String getTipo() {
+        return &quot;Docente&quot;;
+    }
+
+    @Override
+    public CalculadoraDescuento getReglaDescuento() {
+        return PoliticasDescuento.porcentaje(TASA);
+    }
+}
+</pre>
+<p class="noind archivo">src/cafeteria/modelo/ClienteFactory.java</p>
+<pre>package cafeteria.modelo;
+
+/**
+ * Fabrica simple que crea el tipo de cliente correcto a partir de su nombre de tipo.
+ * Centraliza la creacion de objetos y desacopla la GUI de las subclases concretas.
+ */
+public final class ClienteFactory {
+
+    public static final String[] TIPOS = {&quot;Regular&quot;, &quot;Estudiante&quot;, &quot;Docente&quot;};
+
+    private ClienteFactory() {
+    }
+
+    public static Cliente crear(String tipo, String nombre) {
+        switch (tipo) {
+            case &quot;Estudiante&quot;:
+                return new ClienteEstudiante(nombre);
+            case &quot;Docente&quot;:
+                return new ClienteDocente(nombre);
+            case &quot;Regular&quot;:
+                return new ClienteRegular(nombre);
+            default:
+                throw new IllegalArgumentException(&quot;Tipo de cliente desconocido: &quot; + tipo);
+        }
+    }
+}
+</pre>
+<p class="noind archivo">src/cafeteria/modelo/Pedido.java</p>
+<pre>package cafeteria.modelo;
+
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+
+/**
+ * Entidad que representa un pedido de la cafeteria con su descuento ya calculado.
+ * Es inmutable: sus datos no cambian despues de crearse.
+ */
+public class Pedido {
+
+    public static final DateTimeFormatter FORMATO_FECHA =
+            DateTimeFormatter.ofPattern(&quot;yyyy-MM-dd HH:mm:ss&quot;);
+
+    private final String cliente;
+    private final String tipoCliente;
+    private final double subtotal;
+    private final double descuento;
+    private final LocalDateTime fecha;
+
+    public Pedido(String cliente, String tipoCliente, double subtotal,
+                  double descuento, LocalDateTime fecha) {
+        this.cliente = cliente;
+        this.tipoCliente = tipoCliente;
+        this.subtotal = subtotal;
+        this.descuento = descuento;
+        this.fecha = fecha;
+    }
+
+    public String getCliente() {
+        return cliente;
+    }
+
+    public String getTipoCliente() {
+        return tipoCliente;
+    }
+
+    public double getSubtotal() {
+        return subtotal;
+    }
+
+    public double getDescuento() {
+        return descuento;
+    }
+
+    public double getTotal() {
+        return subtotal - descuento;
+    }
+
+    public LocalDateTime getFecha() {
+        return fecha;
+    }
+
+    public String getFechaTexto() {
+        return fecha.format(FORMATO_FECHA);
+    }
+}
+</pre>
+<p class="noind archivo">src/cafeteria/descuento/CalculadoraDescuento.java</p>
+<pre>package cafeteria.descuento;
+
+/**
+ * Interfaz funcional que representa una regla de descuento.
+ * Recibe el monto del pedido y devuelve el valor (en dinero) que se descuenta.
+ * Al tener un unico metodo abstracto puede implementarse con expresiones lambda.
+ */
+@FunctionalInterface
+public interface CalculadoraDescuento {
+
+    /**
+     * @param monto subtotal del pedido
+     * @return valor del descuento a restar del subtotal
+     */
+    double calcular(double monto);
+
+    /**
+     * Combina esta regla con otra: el descuento resultante es la suma de ambos,
+     * nunca mayor que el monto original. Metodo default = composicion funcional.
+     */
+    default CalculadoraDescuento combinarCon(CalculadoraDescuento otra) {
+        return monto -&gt; Math.min(monto, this.calcular(monto) + otra.calcular(monto));
+    }
+
+    /** Regla neutra: no aplica descuento. */
+    static CalculadoraDescuento sinDescuento() {
+        return monto -&gt; 0.0;
+    }
+}
+</pre>
+<p class="noind archivo">src/cafeteria/descuento/PoliticasDescuento.java</p>
+<pre>package cafeteria.descuento;
+
+/**
+ * Catalogo de reglas de descuento definidas con expresiones lambda.
+ * Cada metodo devuelve una implementacion de la interfaz funcional
+ * {@link CalculadoraDescuento}.
+ */
+public final class PoliticasDescuento {
+
+    /** Monto a partir del cual se aplica la promocion por volumen. */
+    public static final double MONTO_PROMOCION = 20.0;
+    /** Porcentaje adicional de la promocion por volumen. */
+    public static final double PORCENTAJE_PROMOCION = 0.05;
+
+    private PoliticasDescuento() {
+        // Clase utilitaria: no se instancia
+    }
+
+    /** Descuento porcentual fijo, p. ej. porcentaje(0.10) = 10 %. */
+    public static CalculadoraDescuento porcentaje(double tasa) {
+        return monto -&gt; monto * tasa;
+    }
+
+    /** Descuento adicional cuando el pedido supera un monto minimo. */
+    public static CalculadoraDescuento promocionPorVolumen() {
+        return monto -&gt; monto &gt;= MONTO_PROMOCION ? monto * PORCENTAJE_PROMOCION : 0.0;
+    }
+}
+</pre>
+<p class="noind archivo">src/cafeteria/servicio/PedidoService.java</p>
+<pre>package cafeteria.servicio;
+
+import cafeteria.descuento.CalculadoraDescuento;
+import cafeteria.descuento.PoliticasDescuento;
+import cafeteria.modelo.Cliente;
+import cafeteria.modelo.Pedido;
+import cafeteria.repositorio.PedidoRepository;
+import cafeteria.repositorio.PersistenciaException;
+
+import java.time.LocalDateTime;
+import java.util.List;
+
+/**
+ * Logica de negocio: calcula descuentos y registra pedidos.
+ * No conoce la GUI ni el tipo concreto de almacenamiento (alta cohesion, bajo acoplamiento).
+ */
+public class PedidoService {
+
+    /** Tope de descuento total permitido (30 % del subtotal). */
+    public static final double DESCUENTO_MAXIMO = 0.30;
+
+    private final PedidoRepository repositorio;
+
+    public PedidoService(PedidoRepository repositorio) {
+        this.repositorio = repositorio;
+    }
+
+    /**
+     * Construye la regla final: descuento por tipo de cliente + promocion por volumen,
+     * limitada al tope maximo. Todo se compone con lambdas sobre la interfaz funcional.
+     */
+    public CalculadoraDescuento reglaPara(Cliente cliente) {
+        CalculadoraDescuento combinada = cliente.getReglaDescuento()
+                .combinarCon(PoliticasDescuento.promocionPorVolumen());
+        return monto -&gt; Math.min(combinada.calcular(monto), monto * DESCUENTO_MAXIMO);
+    }
+
+    /** Calcula el descuento, crea el pedido y lo guarda en el repositorio. */
+    public Pedido registrarPedido(Cliente cliente, double monto) throws PersistenciaException {
+        if (monto &lt;= 0) {
+            throw new IllegalArgumentException(&quot;El monto debe ser mayor que cero.&quot;);
+        }
+        double descuento = redondear(reglaPara(cliente).calcular(monto));
+        Pedido pedido = new Pedido(cliente.getNombre(), cliente.getTipo(), redondear(monto),
+                descuento, LocalDateTime.now());
+        repositorio.guardar(pedido);
+        return pedido;
+    }
+
+    public List&lt;Pedido&gt; historial() throws PersistenciaException {
+        return repositorio.listarTodos();
+    }
+
+    /** Total vendido usando Streams (programacion funcional). */
+    public double totalVendido(List&lt;Pedido&gt; pedidos) {
+        return pedidos.stream().mapToDouble(Pedido::getTotal).sum();
+    }
+
+    /** Total descontado usando Streams. */
+    public double totalDescontado(List&lt;Pedido&gt; pedidos) {
+        return pedidos.stream().mapToDouble(Pedido::getDescuento).sum();
+    }
+
+    public String descripcionAlmacenamiento() {
+        return repositorio.descripcion();
+    }
+
+    private static double redondear(double valor) {
+        return Math.round(valor * 100.0) / 100.0;
+    }
+}
+</pre>
+<p class="noind archivo">src/cafeteria/repositorio/PedidoRepository.java</p>
+<pre>package cafeteria.repositorio;
+
+import cafeteria.modelo.Pedido;
+
+import java.util.List;
+
+/**
+ * Abstraccion de la persistencia de pedidos (patron Repositorio).
+ * El servicio depende de esta interfaz y no de una implementacion concreta
+ * (principio de Inversion de Dependencias - SOLID), por eso se puede usar
+ * una base de datos (JDBC) o un archivo CSV sin cambiar la logica de negocio.
+ */
+public interface PedidoRepository {
+
+    void guardar(Pedido pedido) throws PersistenciaException;
+
+    List&lt;Pedido&gt; listarTodos() throws PersistenciaException;
+
+    /** Descripcion del medio de almacenamiento, para mostrar en la GUI. */
+    String descripcion();
+}
+</pre>
+<p class="noind archivo">src/cafeteria/repositorio/PersistenciaException.java</p>
+<pre>package cafeteria.repositorio;
+
+/** Excepcion propia de la capa de persistencia, para no filtrar detalles tecnicos a la GUI. */
+public class PersistenciaException extends Exception {
+
+    public PersistenciaException(String mensaje, Throwable causa) {
+        super(mensaje, causa);
+    }
+}
+</pre>
+<p class="noind archivo">src/cafeteria/repositorio/ConexionBD.java</p>
+<pre>package cafeteria.repositorio;
+
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.SQLException;
+import java.sql.Statement;
+
+/**
+ * Configuracion y prueba de la conexion JDBC.
+ * Se ejecuta al iniciar la aplicacion para decidir si se usa la base de datos
+ * o el archivo CSV de respaldo.
+ */
+public class ConexionBD {
+
+    public static final String DRIVER = &quot;com.mysql.cj.jdbc.Driver&quot;;
+    public static final String URL = &quot;jdbc:mysql://localhost:3306/cafeteria?serverTimezone=UTC&quot;;
+    public static final String USUARIO = &quot;root&quot;;
+    public static final String CLAVE = &quot;&quot;;
+
+    private String ultimoMensaje = &quot;&quot;;
+
+    /** Abre una nueva conexion. Quien la llama debe cerrarla (try-with-resources). */
+    public Connection abrir() throws SQLException {
+        return DriverManager.getConnection(URL, USUARIO, CLAVE);
+    }
+
+    /**
+     * Intenta cargar el driver y conectarse a la base de datos.
+     * Maneja por separado ClassNotFoundException y SQLException con mensajes informativos.
+     *
+     * @return true si la conexion fue exitosa
+     */
+    public boolean probarConexion() {
+        try {
+            Class.forName(DRIVER);
+        } catch (ClassNotFoundException e) {
+            ultimoMensaje = &quot;Driver JDBC no encontrado (&quot; + DRIVER + &quot;). &quot;
+                    + &quot;Agregue mysql-connector-j.jar al classpath. Se usara el archivo CSV.&quot;;
+            System.err.println(&quot;[JDBC] &quot; + ultimoMensaje);
+            return false;
+        }
+
+        // try-with-resources: Connection y Statement se cierran automaticamente
+        try (Connection con = abrir();
+             Statement st = con.createStatement()) {
+            st.executeUpdate(&quot;CREATE TABLE IF NOT EXISTS pedidos (&quot;
+                    + &quot;id INT AUTO_INCREMENT PRIMARY KEY, &quot;
+                    + &quot;fecha DATETIME NOT NULL, &quot;
+                    + &quot;cliente VARCHAR(100) NOT NULL, &quot;
+                    + &quot;tipo_cliente VARCHAR(30) NOT NULL, &quot;
+                    + &quot;subtotal DECIMAL(10,2) NOT NULL, &quot;
+                    + &quot;descuento DECIMAL(10,2) NOT NULL, &quot;
+                    + &quot;total DECIMAL(10,2) NOT NULL)&quot;);
+            ultimoMensaje = &quot;Conexion JDBC exitosa a &quot; + URL;
+            System.out.println(&quot;[JDBC] &quot; + ultimoMensaje);
+            return true;
+        } catch (SQLException e) {
+            ultimoMensaje = &quot;No se pudo conectar a la base de datos (SQLState &quot; + e.getSQLState()
+                    + &quot;, codigo &quot; + e.getErrorCode() + &quot;): &quot; + e.getMessage()
+                    + &quot;. Se usara el archivo CSV.&quot;;
+            System.err.println(&quot;[JDBC] &quot; + ultimoMensaje);
+            return false;
+        }
+    }
+
+    public String getUltimoMensaje() {
+        return ultimoMensaje;
+    }
+}
+</pre>
+<p class="noind archivo">src/cafeteria/repositorio/JdbcPedidoRepository.java</p>
+<pre>package cafeteria.repositorio;
+
+import cafeteria.modelo.Pedido;
+
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Timestamp;
+import java.util.ArrayList;
+import java.util.List;
+
+/** Persistencia de pedidos en MySQL mediante JDBC. */
+public class JdbcPedidoRepository implements PedidoRepository {
+
+    private final ConexionBD conexionBD;
+
+    public JdbcPedidoRepository(ConexionBD conexionBD) {
+        this.conexionBD = conexionBD;
+    }
+
+    @Override
+    public void guardar(Pedido p) throws PersistenciaException {
+        String sql = &quot;INSERT INTO pedidos (fecha, cliente, tipo_cliente, subtotal, descuento, total) &quot;
+                + &quot;VALUES (?, ?, ?, ?, ?, ?)&quot;;
+        try (Connection con = conexionBD.abrir();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setTimestamp(1, Timestamp.valueOf(p.getFecha()));
+            ps.setString(2, p.getCliente());
+            ps.setString(3, p.getTipoCliente());
+            ps.setDouble(4, p.getSubtotal());
+            ps.setDouble(5, p.getDescuento());
+            ps.setDouble(6, p.getTotal());
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            throw new PersistenciaException(&quot;Error SQL al guardar el pedido: &quot; + e.getMessage(), e);
+        }
+    }
+
+    @Override
+    public List&lt;Pedido&gt; listarTodos() throws PersistenciaException {
+        String sql = &quot;SELECT fecha, cliente, tipo_cliente, subtotal, descuento FROM pedidos ORDER BY id&quot;;
+        List&lt;Pedido&gt; pedidos = new ArrayList&lt;&gt;();
+        try (Connection con = conexionBD.abrir();
+             PreparedStatement ps = con.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) {
+                pedidos.add(new Pedido(rs.getString(&quot;cliente&quot;), rs.getString(&quot;tipo_cliente&quot;),
+                        rs.getDouble(&quot;subtotal&quot;), rs.getDouble(&quot;descuento&quot;),
+                        rs.getTimestamp(&quot;fecha&quot;).toLocalDateTime()));
+            }
+            return pedidos;
+        } catch (SQLException e) {
+            throw new PersistenciaException(&quot;Error SQL al listar pedidos: &quot; + e.getMessage(), e);
+        }
+    }
+
+    @Override
+    public String descripcion() {
+        return &quot;Base de datos MySQL (&quot; + ConexionBD.URL + &quot;)&quot;;
+    }
+}
+</pre>
+<p class="noind archivo">src/cafeteria/repositorio/CsvPedidoRepository.java</p>
+<pre>package cafeteria.repositorio;
+
+import cafeteria.modelo.Pedido;
+
+import java.io.BufferedReader;
+import java.io.BufferedWriter;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.nio.file.StandardOpenOption;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Locale;
+import java.util.stream.Collectors;
+
+/**
+ * Persistencia de pedidos en un archivo CSV (separador &#x27;;&#x27;).
+ * Se usa como respaldo cuando la base de datos no esta disponible.
+ */
+public class CsvPedidoRepository implements PedidoRepository {
+
+    private static final String ENCABEZADO = &quot;fecha;cliente;tipo_cliente;subtotal;descuento;total&quot;;
+    private final Path archivo;
+
+    public CsvPedidoRepository(String ruta) {
+        this.archivo = Paths.get(ruta);
+    }
+
+    @Override
+    public void guardar(Pedido p) throws PersistenciaException {
+        try {
+            if (Files.notExists(archivo)) {
+                Files.write(archivo, (ENCABEZADO + System.lineSeparator()).getBytes(StandardCharsets.UTF_8));
+            }
+            String linea = String.format(Locale.US, &quot;%s;%s;%s;%.2f;%.2f;%.2f&quot;,
+                    p.getFechaTexto(), limpiar(p.getCliente()), p.getTipoCliente(),
+                    p.getSubtotal(), p.getDescuento(), p.getTotal());
+            // try-with-resources: el writer se cierra automaticamente
+            try (BufferedWriter writer = Files.newBufferedWriter(archivo, StandardCharsets.UTF_8,
+                    StandardOpenOption.APPEND)) {
+                writer.write(linea);
+                writer.newLine();
+            }
+        } catch (IOException e) {
+            throw new PersistenciaException(&quot;No se pudo escribir en el archivo CSV: &quot; + archivo, e);
+        }
+    }
+
+    @Override
+    public List&lt;Pedido&gt; listarTodos() throws PersistenciaException {
+        if (Files.notExists(archivo)) {
+            return new java.util.ArrayList&lt;&gt;();
+        }
+        try (BufferedReader reader = Files.newBufferedReader(archivo, StandardCharsets.UTF_8)) {
+            // Programacion funcional con Streams: omitir encabezado, parsear y recolectar
+            return reader.lines()
+                    .skip(1)
+                    .filter(linea -&gt; !linea.trim().isEmpty())
+                    .map(this::aPedido)
+                    .collect(Collectors.toList());
+        } catch (IOException e) {
+            throw new PersistenciaException(&quot;No se pudo leer el archivo CSV: &quot; + archivo, e);
+        }
+    }
+
+    @Override
+    public String descripcion() {
+        return &quot;Archivo CSV (&quot; + archivo.getFileName() + &quot;)&quot;;
+    }
+
+    private Pedido aPedido(String linea) {
+        String[] c = linea.split(&quot;;&quot;);
+        return new Pedido(c[1], c[2], Double.parseDouble(c[3]), Double.parseDouble(c[4]),
+                LocalDateTime.parse(c[0], Pedido.FORMATO_FECHA));
+    }
+
+    private String limpiar(String texto) {
+        return texto.replace(&quot;;&quot;, &quot;,&quot;);
+    }
+}
+</pre>
+<p class="noind archivo">src/cafeteria/ui/VentanaCafeteria.java</p>
+<pre>package cafeteria.ui;
+
+import cafeteria.modelo.Cliente;
+import cafeteria.modelo.ClienteFactory;
+import cafeteria.modelo.Pedido;
+import cafeteria.repositorio.PersistenciaException;
+import cafeteria.servicio.PedidoService;
+
+import javax.swing.BorderFactory;
+import javax.swing.JButton;
+import javax.swing.JComboBox;
+import javax.swing.JFrame;
+import javax.swing.JLabel;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JTextArea;
+import javax.swing.JTextField;
+import javax.swing.SwingConstants;
+import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.FlowLayout;
+import java.awt.Font;
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
+import java.awt.Insets;
+import java.awt.event.ActionEvent;
+import java.awt.event.ActionListener;
+import java.util.List;
+import java.util.Locale;
+
+/**
+ * Interfaz grafica Swing. Solo se encarga de capturar datos y mostrar resultados;
+ * toda la logica de descuentos esta en {@link PedidoService}.
+ */
+public class VentanaCafeteria extends JFrame {
+
+    private static final Color COLOR_PRIMARIO = new Color(111, 78, 55);
+
+    private final PedidoService servicio;
+
+    private final JTextField txtNombre = new JTextField(18);
+    private final JComboBox&lt;String&gt; cmbTipo = new JComboBox&lt;&gt;(ClienteFactory.TIPOS);
+    private final JTextField txtMonto = new JTextField(10);
+    private final JButton btnCalcular = new JButton(&quot;Calcular descuento&quot;);
+    private final JButton btnHistorial = new JButton(&quot;Ver historial&quot;);
+    private final JButton btnLimpiar = new JButton(&quot;Limpiar&quot;);
+    private final JTextArea txtResultado = new JTextArea(14, 46);
+    private final JLabel lblEstado = new JLabel();
+
+    public VentanaCafeteria(PedidoService servicio, String mensajeConexion) {
+        super(&quot;Cafeteria - Gestion de descuentos&quot;);
+        this.servicio = servicio;
+        construirInterfaz();
+        registrarEventos();
+        lblEstado.setText(&quot;Almacenamiento: &quot; + servicio.descripcionAlmacenamiento());
+        txtResultado.setText(&quot;Estado de la conexion JDBC:\n&quot; + mensajeConexion + &quot;\n\n&quot;
+                + &quot;Ingrese el nombre, el tipo de cliente y el monto del pedido.\n&quot;);
+        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        pack();
+        setLocationRelativeTo(null);
+    }
+
+    private void construirInterfaz() {
+        JLabel titulo = new JLabel(&quot;Cafeteria Universitaria - Descuentos&quot;, SwingConstants.CENTER);
+        titulo.setFont(new Font(&quot;SansSerif&quot;, Font.BOLD, 20));
+        titulo.setForeground(Color.WHITE);
+        JPanel encabezado = new JPanel(new BorderLayout());
+        encabezado.setBackground(COLOR_PRIMARIO);
+        encabezado.setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
+        encabezado.add(titulo, BorderLayout.CENTER);
+
+        JPanel formulario = new JPanel(new GridBagLayout());
+        formulario.setBorder(BorderFactory.createTitledBorder(&quot;Datos del pedido&quot;));
+        GridBagConstraints g = new GridBagConstraints();
+        g.insets = new Insets(6, 8, 6, 8);
+        g.anchor = GridBagConstraints.WEST;
+        agregarFila(formulario, g, 0, &quot;Nombre del cliente:&quot;, txtNombre);
+        agregarFila(formulario, g, 1, &quot;Tipo de cliente:&quot;, cmbTipo);
+        agregarFila(formulario, g, 2, &quot;Monto del pedido ($):&quot;, txtMonto);
+
+        JPanel botones = new JPanel(new FlowLayout(FlowLayout.CENTER, 10, 4));
+        btnCalcular.setFont(btnCalcular.getFont().deriveFont(Font.BOLD));
+        btnCalcular.setFocusPainted(false);
+        cmbTipo.setPrototypeDisplayValue(&quot;Estudiante   &quot;);
+        botones.add(btnCalcular);
+        botones.add(btnHistorial);
+        botones.add(btnLimpiar);
+        g.gridx = 0;
+        g.gridy = 3;
+        g.gridwidth = 2;
+        g.anchor = GridBagConstraints.CENTER;
+        formulario.add(botones, g);
+
+        JLabel reglas = new JLabel(&quot;&lt;html&gt;&lt;b&gt;Reglas:&lt;/b&gt; Estudiante 15 % · Docente 10 % · Regular 0 %&quot;
+                + &quot; · +5 % adicional si el pedido es de $20 o mas (tope 30 %)&lt;/html&gt;&quot;);
+        reglas.setFont(reglas.getFont().deriveFont(11f));
+        g.gridy = 4;
+        formulario.add(reglas, g);
+
+        txtResultado.setEditable(false);
+        txtResultado.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 13));
+        txtResultado.setLineWrap(true);
+        txtResultado.setWrapStyleWord(true);
+        JScrollPane scroll = new JScrollPane(txtResultado);
+        scroll.setBorder(BorderFactory.createTitledBorder(&quot;Resultado&quot;));
+
+        lblEstado.setBorder(BorderFactory.createEmptyBorder(4, 8, 4, 8));
+        lblEstado.setFont(lblEstado.getFont().deriveFont(11f));
+
+        JPanel centro = new JPanel(new BorderLayout(8, 8));
+        centro.setBorder(BorderFactory.createEmptyBorder(8, 8, 0, 8));
+        centro.add(formulario, BorderLayout.NORTH);
+        centro.add(scroll, BorderLayout.CENTER);
+
+        getContentPane().setLayout(new BorderLayout());
+        add(encabezado, BorderLayout.NORTH);
+        add(centro, BorderLayout.CENTER);
+        add(lblEstado, BorderLayout.SOUTH);
+        getRootPane().setDefaultButton(btnCalcular);
+    }
+
+    private void agregarFila(JPanel panel, GridBagConstraints g, int fila, String etiqueta,
+                             java.awt.Component campo) {
+        g.gridwidth = 1;
+        g.gridx = 0;
+        g.gridy = fila;
+        panel.add(new JLabel(etiqueta), g);
+        g.gridx = 1;
+        panel.add(campo, g);
+    }
+
+    private void registrarEventos() {
+        // ActionListener implementado como clase interna con nombre
+        btnCalcular.addActionListener(new CalcularListener());
+        // ActionListener implementado con expresiones lambda
+        btnHistorial.addActionListener(e -&gt; mostrarHistorial());
+        btnLimpiar.addActionListener(e -&gt; limpiar());
+    }
+
+    /** Listener del boton principal: integra el monto ingresado con la logica lambda. */
+    private class CalcularListener implements ActionListener {
+        @Override
+        public void actionPerformed(ActionEvent e) {
+            procesarPedido();
+        }
+    }
+
+    /** Metodo publico para pruebas automaticas y capturas de evidencia. */
+    public void procesarPedido() {
+        String nombre = txtNombre.getText().trim();
+        String textoMonto = txtMonto.getText().trim().replace(&#x27;,&#x27;, &#x27;.&#x27;);
+        if (nombre.isEmpty()) {
+            mostrarError(&quot;Ingrese el nombre del cliente.&quot;, txtNombre);
+            return;
+        }
+        double monto;
+        try {
+            monto = Double.parseDouble(textoMonto);
+        } catch (NumberFormatException ex) {
+            mostrarError(&quot;El monto debe ser un numero valido (ej. 12.50).&quot;, txtMonto);
+            return;
+        }
+        if (monto &lt;= 0) {
+            mostrarError(&quot;El monto debe ser mayor que cero.&quot;, txtMonto);
+            return;
+        }
+
+        Cliente cliente = ClienteFactory.crear((String) cmbTipo.getSelectedItem(), nombre);
+        try {
+            Pedido p = servicio.registrarPedido(cliente, monto);
+            double porcentaje = p.getDescuento() / p.getSubtotal() * 100;
+            txtResultado.setText(String.format(Locale.US,
+                    &quot;PEDIDO REGISTRADO%n&quot;
+                            + &quot;------------------------------------------%n&quot;
+                            + &quot;Fecha:          %s%n&quot;
+                            + &quot;Cliente:        %s%n&quot;
+                            + &quot;Tipo:           %s%n&quot;
+                            + &quot;Subtotal:       $ %10.2f%n&quot;
+                            + &quot;Descuento:      $ %10.2f  (%.1f %%)%n&quot;
+                            + &quot;------------------------------------------%n&quot;
+                            + &quot;TOTAL A PAGAR:  $ %10.2f%n%n&quot;
+                            + &quot;Guardado en: %s%n&quot;,
+                    p.getFechaTexto(), p.getCliente(), p.getTipoCliente(), p.getSubtotal(),
+                    p.getDescuento(), porcentaje, p.getTotal(),
+                    servicio.descripcionAlmacenamiento()));
+        } catch (PersistenciaException ex) {
+            JOptionPane.showMessageDialog(this, ex.getMessage(), &quot;Error de persistencia&quot;,
+                    JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    /** Metodo publico para pruebas automaticas y capturas de evidencia. */
+    public void mostrarHistorial() {
+        try {
+            List&lt;Pedido&gt; pedidos = servicio.historial();
+            StringBuilder sb = new StringBuilder();
+            sb.append(String.format(&quot;HISTORIAL DE PEDIDOS (%d)%n&quot;, pedidos.size()));
+            sb.append(String.format(&quot;%-19s %-14s %-10s %8s %8s %8s%n&quot;,
+                    &quot;Fecha&quot;, &quot;Cliente&quot;, &quot;Tipo&quot;, &quot;Subtot.&quot;, &quot;Desc.&quot;, &quot;Total&quot;));
+            pedidos.forEach(p -&gt; sb.append(String.format(Locale.US,
+                    &quot;%-19s %-14.14s %-10s %8.2f %8.2f %8.2f%n&quot;,
+                    p.getFechaTexto(), p.getCliente(), p.getTipoCliente(),
+                    p.getSubtotal(), p.getDescuento(), p.getTotal())));
+            sb.append(String.format(Locale.US, &quot;%nTotal vendido: $ %.2f   Total descontado: $ %.2f%n&quot;,
+                    servicio.totalVendido(pedidos), servicio.totalDescontado(pedidos)));
+            txtResultado.setText(sb.toString());
+            txtResultado.setCaretPosition(0);
+        } catch (PersistenciaException ex) {
+            JOptionPane.showMessageDialog(this, ex.getMessage(), &quot;Error de persistencia&quot;,
+                    JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    private void limpiar() {
+        txtNombre.setText(&quot;&quot;);
+        txtMonto.setText(&quot;&quot;);
+        cmbTipo.setSelectedIndex(0);
+        txtResultado.setText(&quot;&quot;);
+        txtNombre.requestFocus();
+    }
+
+    private void mostrarError(String mensaje, JTextField campo) {
+        txtResultado.setText(&quot;ERROR: &quot; + mensaje);
+        JOptionPane.showMessageDialog(this, mensaje, &quot;Dato invalido&quot;, JOptionPane.WARNING_MESSAGE);
+        campo.requestFocus();
+    }
+
+    // Accesores usados solo para generar evidencia automatizada
+    public JTextField getTxtNombre() { return txtNombre; }
+    public JTextField getTxtMonto() { return txtMonto; }
+    public JComboBox&lt;String&gt; getCmbTipo() { return cmbTipo; }
+}
+</pre>
+
+</body>
+</html>
