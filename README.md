@@ -18,6 +18,12 @@ Aplicación de escritorio en **Java puro (sin frameworks)** que calcula y regist
 - Promoción: +5 % si el pedido es de **$20 o más**
 - Tope máximo: 30 % del subtotal
 
+## Ejecutar sin compilar
+Requiere Java 8 o superior. Doble clic en `CafeteriaDescuentos.jar`, o desde una terminal:
+```powershell
+java -jar CafeteriaDescuentos.jar
+```
+
 ## Compilar y ejecutar (PowerShell)
 ```powershell
 javac -encoding UTF-8 -d out (Get-ChildItem -Recurse src -Filter *.java).FullName
